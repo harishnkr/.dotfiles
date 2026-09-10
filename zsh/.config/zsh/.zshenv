@@ -5,7 +5,6 @@ export LANG=en_US.UTF-8
 export VISUAL="nvim"
 export EDITOR="nvim"
 export BROWSER="firefox"
-export QT_QPA_PLATFORMTHEME=qt5ct
 export PAGER=nvimpager
 # export PAGER=less
 export MANPAGER="nvim +Man!"
@@ -47,6 +46,9 @@ export CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1
 
 #developing wofi-pass
 export PATH="$HOME/wofi-pass:$PATH"
+
+#HYPRSHOT Directory
+export HYPRSHOT_DIR="$HOME/Pictures/Screenshots"
 
 #hledger path
 export LEDGER_FILE="$HOME/ledger/journal.hledger"
