@@ -38,6 +38,10 @@
 ;; numbers are disabled. For relative line numbers, set this to `relative'.
 (setq display-line-numbers-type t)
 
+
+;; Choose default dictionary
+(setq ispell-current-dictionary "en_GB-large")
+
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
 (setq org-directory "~/Sync/Notes/")
@@ -93,9 +97,6 @@
 (after! cdlatex
   (map! :map cdlatex-mode-map
         :i "TAB" #'cdlatex-tab))  ;; This will bind TAB to cdlatex-tab in insert mode
-(setq deft-directory "~/Sync/Notes"
-      deft-extensions '("org")
-      deft-recursive t)
 
 (setq org-journal-date-prefix "#+TITLE:"
       org-journal-time-prefix "* "
@@ -162,3 +163,12 @@
                  :models '(codellama:latest)))
 (use-package! ox-reveal
   :after org)
+(after! org
+  (setq org-todo-keyword-faces
+        '(("DISCOVERED" . (:foreground "#7aa2f7" :weight bold))
+          ("PREPARING"  . (:foreground "#e0af68" :weight bold))
+          ("APPLIED"    . (:foreground "#9ece6a" :weight bold))
+          ("INTERVIEW"  . (:foreground "#bb9af7" :weight bold))
+          ("OFFER"      . (:foreground "#2ac3de" :weight bold))
+          ("REJECTED"   . (:foreground "#f7768e" :weight bold))
+          ("MISSED"     . (:foreground "#565f89" :weight bold)))))
