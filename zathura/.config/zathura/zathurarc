@@ -35,8 +35,8 @@ set notification-warning-bg "#AC4142" #08
 set notification-warning-fg "#151515" #00
 
 # hex value doesnt take into account transparency
-set highlight-color "rgba(244, 191, 117, 0.7)"
-set highlight-active-color "rgba(106, 159, 181, 0.7)"
+set highlight-color "rgba(244, 191, 117, 0.5)"
+set highlight-active-color "rgba(106, 159, 181, 0.5)"
 
 set completion-highlight-fg "#151515" #02
 set completion-highlight-bg "#90A959" #0C
