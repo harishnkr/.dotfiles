@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+
+set -uo pipefail
+
+STORE="${PASSWORD_STORE_DIR:-${PREFIX:-$HOME/.password-store}}"
+
+usage() {
+    cat <<EOF
+Usage: passfzf [-s] [query]
+
+Options:
+  -s    Select-only: print entry name without decrypting
+  -h    Show help
+
+Examples:
+  passfzf
+  passfzf github
+  passfzf -s github
+EOF
+}
+
+error() {
+    printf 'Error: %s\n' "$*" >&2
+}
+
+# Parse arguments
+select_only=0
+
+while getopts ":sh" opt; do
+    case "$opt" in
+        s) select_only=1 ;;
+        h) usage; exit 0 ;;
+        *)
+            error "Unknown option: -$OPTARG"
+            usage >&2
+            exit 1
+            ;;
+    esac
+done
+
+shift $((OPTIND - 1))
+query="$*"
+
+# Check dependencies
+for cmd in pass fzf find; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        error "Required command '$cmd' is not installed."
+        exit 1
+    fi
+done
+
+# Check password store
+if [[ ! -d "$STORE" ]]; then
+    error "Password store does not exist: $STORE"
+    exit 1
+fi
+
+if [[ ! -r "$STORE" || ! -x "$STORE" ]]; then
+    error "Cannot access password store: $STORE (check permissions)."
+    exit 1
+fi
+
+export PASSWORD_STORE_DIR="$STORE"
+
+# Find entries without decrypting
+if ! entries=$(find "$STORE" -type f -name '*.gpg' -printf '%P\n' 2>/dev/null); then
+    error "Could not read password store. Check directory permissions."
+    exit 1
+fi
+
+entries=$(printf '%s\n' "$entries" | sed 's/\.gpg$//' | sort)
+
+if [[ -z "$entries" ]]; then
+    error "No password entries found in $STORE."
+    echo "Hint: Add an entry using: pass insert <entry>" >&2
+    exit 1
+fi
+
+# Interactive selector
+while true; do
+
+    previous_query="$query"
+
+    selection=$(
+        printf '%s\n' "$entries" |
+        fzf \
+            --reverse \
+            --border \
+            --prompt="pass > " \
+            --query="$query" \
+            --expect=ctrl-o,ctrl-e \
+            --no-mouse \
+            --header="Enter: Copy | Ctrl+O: Show | Ctrl+E: Edit | Esc: Exit"
+    )
+    status=$?
+
+    query=""
+
+    # Handle fzf exit status
+    case "$status" in
+        0) ;;
+        1)
+            if [[ -n "$previous_query" ]]; then
+                error "No password entry matches: '$previous_query'"
+                exit 1
+            fi
+            exit 0
+            ;;
+        130) exit 0 ;;
+        *)
+            error "fzf failed with exit code $status."
+            exit "$status"
+            ;;
+    esac
+
+    # Extract selection
+    key=$(sed -n '1p' <<< "$selection")
+    entry=$(sed -n '2p' <<< "$selection")
+
+    [[ -z "$entry" ]] && continue
+
+    # Check entry still exists
+    if [[ ! -f "$STORE/$entry.gpg" ]]; then
+        error "Entry '$entry' no longer exists."
+        continue
+    fi
+
+    # Select-only mode
+    if (( select_only )); then
+        printf '%s\n' "$entry"
+        exit 0
+    fi
+
+    case "$key" in
+
+        ctrl-o)
+            if ! pass show "$entry"; then
+                error "Could not decrypt or display '$entry'. Check GPG configuration."
+            fi
+            read -r -p "Press Enter to continue..."
+            ;;
+
+        ctrl-e)
+            if ! pass edit "$entry"; then
+                error "Could not edit '$entry'."
+            fi
+            ;;
+
+        *)
+            if ! pass show -c "$entry"; then
+                error "Could not copy '$entry'. Check GPG and clipboard configuration."
+            elif command -v notify-send >/dev/null 2>&1; then
+                notify-send "passfzf" "Copied: $entry" 2>/dev/null || true
+            fi
+            ;;
+
+    esac
+
+done
