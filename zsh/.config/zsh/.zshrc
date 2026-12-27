@@ -1,3 +1,4 @@
+# zmodload zsh/zprof
 #(cat ~/.cache/wal/sequences &)
 
 bindkey -e
@@ -109,4 +110,4 @@ fi
 unset __conda_setup
 # <<< conda initialize <<<
 
-
+# zprof
